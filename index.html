@@ -4,55 +4,364 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Placement Management System</title>
+    <title>Placely | Placement Management</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 
-    <header>
-        <h1>Placement Management System</h1>
-        <p>Student Placement Records</p>
-    </header>
+<div class="app">
+    <aside class="sidebar" id="sidebar">
+        <a href="#" class="brand">
+            <span class="brand-icon">P</span>
+            <span>placely<span class="dot">.</span></span>
+        </a>
 
-    <div class="container">
-        <h2>Add Student</h2>
+        <p class="menu-label">WORKSPACE</p>
 
-        <form id="studentForm">
-            <input type="text" id="name" placeholder="Student Name" required>
-            <input type="text" id="roll" placeholder="Roll Number" required>
-            <input type="text" id="company" placeholder="Company Name" required>
+        <nav>
+            <button class="nav-link active" data-page="dashboard">▦ <span>Overview</span></button>
+            <button class="nav-link" data-page="students">♙ <span>Students</span></button>
+            <button class="nav-link" data-page="drives">◈ <span>Placement Drives</span></button>
+            <button class="nav-link" data-page="applications">▤ <span>Applications</span></button>
+            <button class="nav-link" data-page="reports">▥ <span>Reports</span></button>
+        </nav>
 
-            <select id="status">
-                <option value="Applied">Applied</option>
-                <option value="Selected">Selected</option>
-                <option value="Not Selected">Not Selected</option>
-            </select>
+        <div class="sidebar-bottom">
+            <div class="help-card">
+                <span>✦</span>
+                <h4>Need assistance?</h4>
+                <p>Manage your recruitment activities efficiently.</p>
+            </div>
+            <div class="admin-profile">
+                <div class="avatar">HB</div>
+                <div>
+                    <strong>Placement Admin</strong>
+                    <small>Administrator</small>
+                </div>
+            </div>
+        </div>
+    </aside>
 
-            <button type="submit">Add Student</button>
-        </form>
+    <main class="main">
+        <header class="topbar">
+            <div class="top-left">
+                <button id="menuToggle" class="mobile-menu">☰</button>
+                <span>Workspace / <strong id="pageName">Overview</strong></span>
+            </div>
+            <div class="top-right">
+                <span class="academic-year">● Academic Year 2026–27</span>
+                <button id="themeToggle" class="icon-button">☼</button>
+                <span class="admin-chip">HB</span>
+            </div>
+        </header>
 
-        <h2>Student Records</h2>
+        <div class="content">
 
-        <input type="text" id="search"
-               placeholder="Search by student name..."
-               oninput="displayStudents()">
+            <!-- DASHBOARD -->
+            <section class="page active" id="dashboard">
+                <div class="page-heading">
+                    <div>
+                        <p class="eyebrow">PLACEMENT OVERVIEW</p>
+                        <h1>Welcome back, Admin <span class="accent">✦</span></h1>
+                        <p class="muted">Here's what's happening with your placement activities.</p>
+                    </div>
+                    <button class="primary-btn" id="quickAddStudent">＋ Add Student</button>
+                </div>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>Roll No.</th>
-                    <th>Company</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody id="studentList"></tbody>
-        </table>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-heading">Total Students <span class="stat-icon purple">♙</span></div>
+                        <h2 id="totalStudents">0</h2>
+                        <small>Registered students</small>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-heading">Students Placed <span class="stat-icon green">✓</span></div>
+                        <h2 id="placedStudents">0</h2>
+                        <small id="placementRate">0% placement rate</small>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-heading">Active Drives <span class="stat-icon orange">◈</span></div>
+                        <h2 id="activeDrives">0</h2>
+                        <small>Upcoming recruitment drives</small>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-heading">Average Package <span class="stat-icon blue">₹</span></div>
+                        <h2 id="averagePackage">₹0</h2>
+                        <small>For placed students · LPA</small>
+                    </div>
+                </div>
 
-        <p id="count">Total Students: 0</p>
-    </div>
+                <div class="dashboard-grid">
+                    <div class="panel">
+                        <div class="panel-heading">
+                            <div>
+                                <h3>Placement Performance</h3>
+                                <p>Overall student placement status</p>
+                            </div>
+                            <span class="pill">2026–27</span>
+                        </div>
+                        <div class="chart-area">
+                            <div class="donut" id="placementDonut">
+                                <div class="donut-inner">
+                                    <strong id="donutPercent">0%</strong>
+                                    <span>Placed</span>
+                                </div>
+                            </div>
+                            <div class="legend" id="placementLegend"></div>
+                        </div>
+                    </div>
 
-    <script src="script.js"></script>
+                    <div class="panel">
+                        <div class="panel-heading">
+                            <div>
+                                <h3>Upcoming Drives</h3>
+                                <p>Recruitment calendar</p>
+                            </div>
+                            <button class="text-btn" data-go="drives">View all ↗</button>
+                        </div>
+                        <div id="upcomingDrives"></div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Recently Added Students</h3>
+                            <p>Latest student records</p>
+                        </div>
+                        <button class="text-btn" data-go="students">View all ↗</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>STUDENT</th>
+                                    <th>DEPARTMENT</th>
+                                    <th>CGPA</th>
+                                    <th>STATUS</th>
+                                    <th>COMPANY</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentStudents"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STUDENTS -->
+            <section class="page" id="students">
+                <div class="page-heading">
+                    <div>
+                        <p class="eyebrow">STUDENT DIRECTORY</p>
+                        <h1>Students</h1>
+                        <p class="muted">Manage student profiles and placement outcomes.</p>
+                    </div>
+                    <button class="primary-btn" id="addStudentBtn">＋ Add Student</button>
+                </div>
+
+                <div class="panel">
+                    <div class="toolbar">
+                        <input id="studentSearch" type="search" placeholder="Search students...">
+                        <select id="studentFilter">
+                            <option value="all">All statuses</option>
+                            <option value="Not placed">Not placed</option>
+                            <option value="Applied">Applied</option>
+                            <option value="Placed">Placed</option>
+                        </select>
+                        <button class="secondary-btn" id="exportStudents">↓ Export CSV</button>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>STUDENT</th>
+                                    <th>ROLL NUMBER</th>
+                                    <th>DEPARTMENT</th>
+                                    <th>CGPA</th>
+                                    <th>STATUS</th>
+                                    <th>COMPANY</th>
+                                    <th>ACTION</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentsTable"></tbody>
+                        </table>
+                    </div>
+                    <div class="table-footer" id="studentCount"></div>
+                </div>
+            </section>
+
+            <!-- DRIVES -->
+            <section class="page" id="drives">
+                <div class="page-heading">
+                    <div>
+                        <p class="eyebrow">RECRUITMENT PIPELINE</p>
+                        <h1>Placement Drives</h1>
+                        <p class="muted">Manage company visits and recruitment opportunities.</p>
+                    </div>
+                    <button class="primary-btn" id="addDriveBtn">＋ Add Drive</button>
+                </div>
+                <div class="drive-grid" id="drivesGrid"></div>
+            </section>
+
+            <!-- APPLICATIONS -->
+            <section class="page" id="applications">
+                <div class="page-heading">
+                    <div>
+                        <p class="eyebrow">APPLICATION TRACKER</p>
+                        <h1>Applications</h1>
+                        <p class="muted">Monitor student recruitment progress.</p>
+                    </div>
+                    <button class="primary-btn" id="addApplicationBtn">＋ Add Application</button>
+                </div>
+
+                <div class="panel">
+                    <div class="toolbar">
+                        <input id="applicationSearch" type="search" placeholder="Search student or company...">
+                        <select id="applicationFilter">
+                            <option value="all">All stages</option>
+                            <option>Applied</option>
+                            <option>Shortlisted</option>
+                            <option>Interview</option>
+                            <option>Selected</option>
+                            <option>Rejected</option>
+                        </select>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>STUDENT</th>
+                                    <th>COMPANY</th>
+                                    <th>ROLE</th>
+                                    <th>DATE</th>
+                                    <th>STAGE</th>
+                                    <th>ACTION</th>
+                                </tr>
+                            </thead>
+                            <tbody id="applicationsTable"></tbody>
+                        </table>
+                    </div>
+                    <div class="table-footer" id="applicationCount"></div>
+                </div>
+            </section>
+
+            <!-- REPORTS -->
+            <section class="page" id="reports">
+                <div class="page-heading">
+                    <div>
+                        <p class="eyebrow">ANALYTICS & INSIGHTS</p>
+                        <h1>Reports</h1>
+                        <p class="muted">Understand placement performance across departments.</p>
+                    </div>
+                    <button class="secondary-btn" id="exportReport">↓ Download Report</button>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="stat-heading">Placement Rate</div><h2 id="reportRate">0%</h2><small>Overall</small></div>
+                    <div class="stat-card"><div class="stat-heading">Applications</div><h2 id="reportApplications">0</h2><small>Submitted</small></div>
+                    <div class="stat-card"><div class="stat-heading">Companies</div><h2 id="reportCompanies">0</h2><small>Unique recruiters</small></div>
+                    <div class="stat-card"><div class="stat-heading">Highest Package</div><h2 id="highestPackage">₹0</h2><small>In LPA</small></div>
+                </div>
+
+                <div class="report-grid">
+                    <div class="panel">
+                        <h3>Department Summary</h3>
+                        <p class="muted">Placement rate by department</p>
+                        <div id="departmentReport"></div>
+                    </div>
+                    <div class="panel">
+                        <h3>Application Pipeline</h3>
+                        <p class="muted">Current application stages</p>
+                        <div id="pipelineReport"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<!-- STUDENT MODAL -->
+<div class="modal-backdrop" id="studentModal">
+    <form class="modal" id="studentForm">
+        <div class="modal-heading">
+            <div><p class="eyebrow">STUDENT PROFILE</p><h2>Add Student</h2></div>
+            <button type="button" class="close-btn" data-close>×</button>
+        </div>
+        <div class="form-grid">
+            <label>Full Name<input name="name" required placeholder="Student name"></label>
+            <label>Roll Number<input name="roll" required placeholder="22CS001"></label>
+            <label>Email<input name="email" type="email" required placeholder="student@email.com"></label>
+            <label>Department
+                <select name="department">
+                    <option>CSE</option><option>ECE</option><option>EEE</option>
+                    <option>IT</option><option>MECH</option><option>CIVIL</option>
+                </select>
+            </label>
+            <label>CGPA<input name="cgpa" type="number" min="0" max="10" step="0.01" required></label>
+            <label>Status
+                <select name="status"><option>Not placed</option><option>Applied</option><option>Placed</option></select>
+            </label>
+            <label class="full">Company (if placed)<input name="company" placeholder="Company name"></label>
+            <label class="full">Package (LPA)<input name="package" type="number" min="0" step="0.1" placeholder="e.g. 8"></label>
+        </div>
+        <div class="modal-actions">
+            <button type="button" class="secondary-btn" data-close>Cancel</button>
+            <button type="submit" class="primary-btn">Save Student</button>
+        </div>
+    </form>
+</div>
+
+<!-- DRIVE MODAL -->
+<div class="modal-backdrop" id="driveModal">
+    <form class="modal" id="driveForm">
+        <div class="modal-heading">
+            <div><p class="eyebrow">RECRUITMENT</p><h2>Create Placement Drive</h2></div>
+            <button type="button" class="close-btn" data-close>×</button>
+        </div>
+        <div class="form-grid">
+            <label>Company Name<input name="company" required></label>
+            <label>Job Role<input name="role" required></label>
+            <label>Package (LPA)<input name="package" type="number" min="0" step="0.1" required></label>
+            <label>Drive Date<input name="date" type="date" required></label>
+            <label class="full">Eligibility<input name="eligibility" placeholder="CGPA requirement, branches, etc."></label>
+        </div>
+        <div class="modal-actions">
+            <button type="button" class="secondary-btn" data-close>Cancel</button>
+            <button type="submit" class="primary-btn">Create Drive</button>
+        </div>
+    </form>
+</div>
+
+<!-- APPLICATION MODAL -->
+<div class="modal-backdrop" id="applicationModal">
+    <form class="modal" id="applicationForm">
+        <div class="modal-heading">
+            <div><p class="eyebrow">APPLICATION TRACKER</p><h2>Add Application</h2></div>
+            <button type="button" class="close-btn" data-close>×</button>
+        </div>
+        <div class="form-grid">
+            <label class="full">Student<select name="studentId" id="applicationStudent" required></select></label>
+            <label>Company<input name="company" required></label>
+            <label>Job Role<input name="role" required></label>
+            <label>Applied Date<input name="date" type="date" required></label>
+            <label>Current Stage
+                <select name="stage">
+                    <option>Applied</option><option>Shortlisted</option>
+                    <option>Interview</option><option>Selected</option><option>Rejected</option>
+                </select>
+            </label>
+        </div>
+        <div class="modal-actions">
+            <button type="button" class="secondary-btn" data-close>Cancel</button>
+            <button type="submit" class="primary-btn">Save Application</button>
+        </div>
+    </form>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="script.js"></script>
 </body>
 </html>
