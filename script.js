@@ -13,24 +13,19 @@ const KEYS = {
 };
 
 const defaults = {
-    students: [
-        { id: 1, name: "Aarav Sharma", roll: "22CS001", email: "aarav@example.com", department: "CSE", cgpa: 9.2, status: "Placed", company: "Google", package: 24 },
-        { id: 2, name: "Priya Reddy", roll: "22CS002", email: "priya@example.com", department: "CSE", cgpa: 8.9, status: "Applied", company: "—", package: 0 },
-        { id: 3, name: "Rahul Kumar", roll: "22EC014", email: "rahul@example.com", department: "ECE", cgpa: 8.4, status: "Shortlisted", company: "Microsoft", package: 0 },
-        { id: 4, name: "Sneha Patel", roll: "22IT008", email: "sneha@example.com", department: "IT", cgpa: 9.1, status: "Placed", company: "Amazon", package: 18 },
-        { id: 5, name: "Vikram Rao", roll: "22CS021", email: "vikram@example.com", department: "CSE", cgpa: 7.8, status: "Not placed", company: "—", package: 0 }
-    ],
-    drives: [
-        { id: 101, company: "Google", role: "Software Engineer", package: 24, date: "2027-01-15", eligibility: "CGPA 8.0 and above", status: "Upcoming" },
-        { id: 102, company: "Microsoft", role: "Associate Engineer", package: 18, date: "2027-01-20", eligibility: "CGPA 7.5 and above", status: "Upcoming" },
-        { id: 103, company: "Amazon", role: "SDE Intern", package: 12, date: "2027-01-25", eligibility: "CGPA 7.0 and above", status: "Upcoming" }
-    ],
-    applications: [
-        { id: 201, studentId: 1, company: "Google", role: "Software Engineer", date: "2026-12-01", stage: "Selected" },
-        { id: 202, studentId: 2, company: "Microsoft", role: "Associate Engineer", date: "2026-12-03", stage: "Applied" },
-        { id: 203, studentId: 3, company: "Amazon", role: "SDE Intern", date: "2026-12-05", stage: "Interview" }
-    ]
+    students: [],
+    drives: [],
+    applications: []
 };
+
+// Clear old demo records once so Placely starts with an empty dashboard.
+if (!localStorage.getItem("placely_empty_start_v1")) {
+    localStorage.removeItem(KEYS.students);
+    localStorage.removeItem(KEYS.drives);
+    localStorage.removeItem(KEYS.applications);
+
+    localStorage.setItem("placely_empty_start_v1", "true");
+}
 
 function load(key, fallback) {
     try {
