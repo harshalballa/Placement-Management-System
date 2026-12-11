@@ -1,1460 +1,648 @@
 
-/* =====================================================
-   PLACELY - PLACEMENT MANAGEMENT SYSTEM
-   Compatible with the supplied index.html
-   Features: Students, Drives, Applications, Reports,
-   Search, Filters, CSV Export, Dark Mode, LocalStorage
-===================================================== */
-
 "use strict";
 
-/* =====================================================
-   1. STORAGE AND INITIAL DATA
-===================================================== */
+/* =========================================
+   PLACELY - PLACEMENT MANAGEMENT SYSTEM
+========================================= */
 
-const STORAGE_KEYS = {
+const KEYS = {
     students: "placely_students",
     drives: "placely_drives",
     applications: "placely_applications",
     theme: "placely_theme"
 };
 
-const initialStudents = [
-    {
-        id: 1,
-        name: "Aarav Sharma",
-        roll: "22CS001",
-        email: "aarav@example.com",
-        department: "CSE",
-        cgpa: 9.2,
-        status: "Placed",
-        company: "Google",
-        package: 24
-    },
-    {
-        id: 2,
-        name: "Priya Reddy",
-        roll: "22CS002",
-        email: "priya@example.com",
-        department: "CSE",
-        cgpa: 8.9,
-        status: "Applied",
-        company: "—",
-        package: 0
-    },
-    {
-        id: 3,
-        name: "Rahul Kumar",
-        roll: "22EC014",
-        email: "rahul@example.com",
-        department: "ECE",
-        cgpa: 8.4,
-        status: "Shortlisted",
-        company: "Microsoft",
-        package: 0
-    },
-    {
-        id: 4,
-        name: "Sneha Patel",
-        roll: "22IT008",
-        email: "sneha@example.com",
-        department: "IT",
-        cgpa: 9.1,
-        status: "Placed",
-        company: "Amazon",
-        package: 18
-    },
-    {
-        id: 5,
-        name: "Vikram Rao",
-        roll: "22CS021",
-        email: "vikram@example.com",
-        department: "CSE",
-        cgpa: 7.8,
-        status: "Not placed",
-        company: "—",
-        package: 0
-    }
-];
+const defaults = {
+    students: [
+        { id: 1, name: "Aarav Sharma", roll: "22CS001", email: "aarav@example.com", department: "CSE", cgpa: 9.2, status: "Placed", company: "Google", package: 24 },
+        { id: 2, name: "Priya Reddy", roll: "22CS002", email: "priya@example.com", department: "CSE", cgpa: 8.9, status: "Applied", company: "—", package: 0 },
+        { id: 3, name: "Rahul Kumar", roll: "22EC014", email: "rahul@example.com", department: "ECE", cgpa: 8.4, status: "Shortlisted", company: "Microsoft", package: 0 },
+        { id: 4, name: "Sneha Patel", roll: "22IT008", email: "sneha@example.com", department: "IT", cgpa: 9.1, status: "Placed", company: "Amazon", package: 18 },
+        { id: 5, name: "Vikram Rao", roll: "22CS021", email: "vikram@example.com", department: "CSE", cgpa: 7.8, status: "Not placed", company: "—", package: 0 }
+    ],
+    drives: [
+        { id: 101, company: "Google", role: "Software Engineer", package: 24, date: "2027-01-15", eligibility: "CGPA 8.0 and above", status: "Upcoming" },
+        { id: 102, company: "Microsoft", role: "Associate Engineer", package: 18, date: "2027-01-20", eligibility: "CGPA 7.5 and above", status: "Upcoming" },
+        { id: 103, company: "Amazon", role: "SDE Intern", package: 12, date: "2027-01-25", eligibility: "CGPA 7.0 and above", status: "Upcoming" }
+    ],
+    applications: [
+        { id: 201, studentId: 1, company: "Google", role: "Software Engineer", date: "2026-12-01", stage: "Selected" },
+        { id: 202, studentId: 2, company: "Microsoft", role: "Associate Engineer", date: "2026-12-03", stage: "Applied" },
+        { id: 203, studentId: 3, company: "Amazon", role: "SDE Intern", date: "2026-12-05", stage: "Interview" }
+    ]
+};
 
-const initialDrives = [
-    {
-        id: 101,
-        company: "Google",
-        role: "Software Engineer",
-        package: 24,
-        date: "2027-01-15",
-        eligibility: "CGPA 8.0 and above",
-        status: "Upcoming"
-    },
-    {
-        id: 102,
-        company: "Microsoft",
-        role: "Associate Engineer",
-        package: 18,
-        date: "2027-01-20",
-        eligibility: "CGPA 7.5 and above",
-        status: "Upcoming"
-    },
-    {
-        id: 103,
-        company: "Amazon",
-        role: "SDE Intern",
-        package: 12,
-        date: "2027-01-25",
-        eligibility: "CGPA 7.0 and above",
-        status: "Upcoming"
-    }
-];
-
-const initialApplications = [
-    {
-        id: 201,
-        studentId: 1,
-        company: "Google",
-        role: "Software Engineer",
-        date: "2026-12-01",
-        stage: "Selected"
-    },
-    {
-        id: 202,
-        studentId: 2,
-        company: "Microsoft",
-        role: "Associate Engineer",
-        date: "2026-12-03",
-        stage: "Applied"
-    },
-    {
-        id: 203,
-        studentId: 3,
-        company: "Amazon",
-        role: "SDE Intern",
-        date: "2026-12-05",
-        stage: "Interview"
-    }
-];
-
-function loadStorage(key, fallback) {
+function load(key, fallback) {
     try {
-        const saved = localStorage.getItem(key);
-
-        if (saved === null) {
-            return fallback;
-        }
-
-        const parsed = JSON.parse(saved);
-
-        return Array.isArray(parsed) ? parsed : fallback;
+        const raw = localStorage.getItem(KEYS[key]);
+        if (raw === null) return structuredClone(fallback);
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : structuredClone(fallback);
     } catch (error) {
-        console.error("Storage loading error:", error);
-        return fallback;
+        console.error("Storage error:", error);
+        return structuredClone(fallback);
     }
 }
 
-let students = loadStorage(
-    STORAGE_KEYS.students,
-    initialStudents
-);
-
-let drives = loadStorage(
-    STORAGE_KEYS.drives,
-    initialDrives
-);
-
-let applications = loadStorage(
-    STORAGE_KEYS.applications,
-    initialApplications
-);
-
-/* =====================================================
-   2. COMMON FUNCTIONS
-===================================================== */
+let students = load("students", defaults.students);
+let drives = load("drives", defaults.drives);
+let applications = load("applications", defaults.applications);
 
 const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
 
-const $$ = selector => document.querySelectorAll(selector);
+const norm = value => String(value ?? "").trim().toLowerCase();
 
-function saveData() {
+function save() {
     try {
-        localStorage.setItem(
-            STORAGE_KEYS.students,
-            JSON.stringify(students)
-        );
-
-        localStorage.setItem(
-            STORAGE_KEYS.drives,
-            JSON.stringify(drives)
-        );
-
-        localStorage.setItem(
-            STORAGE_KEYS.applications,
-            JSON.stringify(applications)
-        );
+        localStorage.setItem(KEYS.students, JSON.stringify(students));
+        localStorage.setItem(KEYS.drives, JSON.stringify(drives));
+        localStorage.setItem(KEYS.applications, JSON.stringify(applications));
     } catch (error) {
-        console.error("Storage saving error:", error);
-        showToast("Unable to save data.", "error");
+        console.error(error);
+        toast("Unable to save data. Check browser storage.", "error");
     }
 }
 
 function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[char]);
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[c]);
 }
 
 function initials(name) {
-    return String(name || "")
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map(word => word.charAt(0))
-        .join("")
-        .toUpperCase();
+    return String(name || "").trim().split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase();
 }
 
-function formatDate(date) {
-    if (!date) return "—";
-
-    const parsed = new Date(date + "T00:00:00");
-
-    if (Number.isNaN(parsed.getTime())) return "—";
-
-    return parsed.toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
-    });
+function dateText(value) {
+    if (!value) return "—";
+    const date = new Date(value + "T00:00:00");
+    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-function formatPackage(value) {
-    const amount = Number(value) || 0;
-    return `₹${amount.toLocaleString("en-IN")} LPA`;
+function money(value) {
+    return "₹" + (Number(value) || 0).toLocaleString("en-IN") + " LPA";
 }
 
-function normalizeStatus(status) {
-    return String(status || "")
-        .trim()
-        .toLowerCase();
+function toast(message, type = "success") {
+    const element = $("#toast");
+    if (!element) return;
+    element.textContent = message;
+    element.className = "toast show" + (type === "error" ? " error" : "");
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => element.className = "toast", 2800);
 }
 
-function statusClass(status) {
-    return normalizeStatus(status)
-        .replace(/\s+/g, "-");
+function studentName(id) {
+    return students.find(s => String(s.id) === String(id))?.name || "Unknown Student";
 }
 
-function showToast(message, type = "success") {
-    const toast = $("#toast");
+/* NAVIGATION */
 
-    if (!toast) return;
+function navigate(page) {
+    if (!document.getElementById(page)) return;
 
-    toast.textContent = message;
+    $$(".page").forEach(p => p.classList.toggle("active", p.id === page));
+    $$(".nav-link").forEach(b => b.classList.toggle("active", b.dataset.page === page));
 
-    toast.className = "toast show";
+    const names = {
+        dashboard: "Overview",
+        students: "Students",
+        drives: "Placement Drives",
+        applications: "Applications",
+        reports: "Reports"
+    };
 
-    if (type === "error") {
-        toast.classList.add("error");
-    }
-
-    clearTimeout(showToast.timer);
-
-    showToast.timer = setTimeout(() => {
-        toast.className = "toast";
-    }, 3000);
-}
-
-function getStudentName(studentId) {
-    const student = students.find(
-        item => String(item.id) === String(studentId)
-    );
-
-    return student ? student.name : "Unknown Student";
-}
-
-function getUniqueCompanies() {
-    return [
-        ...new Set(
-            drives.map(d => d.company)
-                .concat(applications.map(a => a.company))
-                .filter(Boolean)
-        )
-    ];
-}
-
-/* =====================================================
-   3. NAVIGATION
-===================================================== */
-
-function navigateTo(page) {
-    const target = document.getElementById(page);
-
-    if (!target) return;
-
-    $$(".page").forEach(section => {
-        section.classList.remove("active");
-    });
-
-    target.classList.add("active");
-
-    $$(".nav-link").forEach(button => {
-        button.classList.toggle(
-            "active",
-            button.dataset.page === page
-        );
-    });
-
-    const pageName = $("#pageName");
-
-    if (pageName) {
-        const names = {
-            dashboard: "Overview",
-            students: "Students",
-            drives: "Placement Drives",
-            applications: "Applications",
-            reports: "Reports"
-        };
-
-        pageName.textContent = names[page] || page;
-    }
-
-    $("#sidebar")?.classList.remove("open");
-
+    $("#pageName").textContent = names[page] || page;
+    $("#sidebar").classList.remove("open");
     renderAll();
 }
 
-$$(".nav-link").forEach(button => {
-    button.addEventListener("click", () => {
-        navigateTo(button.dataset.page);
-    });
-});
+$$(".nav-link").forEach(button => button.addEventListener("click", () => navigate(button.dataset.page)));
+$$("[data-go]").forEach(button => button.addEventListener("click", () => navigate(button.dataset.go)));
 
-$$("[data-go]").forEach(button => {
-    button.addEventListener("click", () => {
-        navigateTo(button.dataset.go);
-    });
-});
-
-/* =====================================================
-   4. DASHBOARD STATISTICS
-===================================================== */
+/* DASHBOARD */
 
 function renderDashboard() {
     const total = students.length;
+    const placed = students.filter(s => norm(s.status) === "placed").length;
+    const rate = total ? Math.round(placed / total * 100) : 0;
+    const packages = students.filter(s => norm(s.status) === "placed" && Number(s.package) > 0).map(s => Number(s.package));
+    const average = packages.length ? packages.reduce((a, b) => a + b, 0) / packages.length : 0;
 
-    const placed = students.filter(
-        student => normalizeStatus(student.status) === "placed"
-    );
+    $("#totalStudents").textContent = total;
+    $("#placedStudents").textContent = placed;
+    $("#placementRate").textContent = rate + "%";
+    $("#activeDrives").textContent = drives.filter(d => norm(d.status) !== "completed").length;
+    $("#averagePackage").textContent = "₹" + average.toFixed(1);
+    $("#donutPercent").textContent = rate + "%";
 
-    const placedCount = placed.length;
+    $("#placementDonut").style.background =
+        `conic-gradient(#6957df 0% ${rate}%, #e9eaf1 ${rate}% 100%)`;
 
-    const placementRate = total
-        ? Math.round((placedCount / total) * 100)
-        : 0;
+    $("#placementLegend").innerHTML = `
+        <div class="legend-row"><span class="legend-dot" style="background:#6957df"></span><span>Placed</span><strong>${placed}</strong></div>
+        <div class="legend-row"><span class="legend-dot" style="background:#e9eaf1"></span><span>Not placed</span><strong>${total - placed}</strong></div>
+    `;
 
-    const packages = placed
-        .map(student => Number(student.package))
-        .filter(value => value > 0);
-
-    const averagePackage = packages.length
-        ? packages.reduce((sum, value) => sum + value, 0) /
-          packages.length
-        : 0;
-
-    const setText = (id, value) => {
-        const element = document.getElementById(id);
-
-        if (element) element.textContent = value;
-    };
-
-    setText("totalStudents", total);
-    setText("placedStudents", placedCount);
-    setText("placementRate", `${placementRate}% placement rate`);
-    setText("activeDrives", drives.length);
-    setText("averagePackage", `₹${averagePackage.toFixed(1)}`);
-
-    setText("donutPercent", `${placementRate}%`);
-
-    renderDonut(placementRate);
-    renderUpcomingDrives();
-    renderRecentStudents();
+    renderUpcoming();
+    renderRecent();
 }
 
-function renderDonut(percentage) {
-    const donut = $("#placementDonut");
-    const legend = $("#placementLegend");
-
-    if (donut) {
-        donut.style.background = `
-            conic-gradient(
-                #6957df 0% ${percentage}%,
-                #e9eaf1 ${percentage}% 100%
-            )
-        `;
-    }
-
-    if (legend) {
-        legend.innerHTML = `
-            <div class="legend-item">
-                <span class="legend-dot" style="background:#6957df"></span>
-                <span>Placed</span>
-                <strong>${percentage}%</strong>
-            </div>
-            <div class="legend-item">
-                <span class="legend-dot" style="background:#e9eaf1"></span>
-                <span>Not placed</span>
-                <strong>${100 - percentage}%</strong>
-            </div>
-        `;
-    }
-}
-
-/* =====================================================
-   5. RECENT STUDENTS
-===================================================== */
-
-function renderRecentStudents() {
-    const tbody = $("#recentStudents");
-
-    if (!tbody) return;
-
-    const recent = [...students]
-        .sort((a, b) => Number(b.id) - Number(a.id))
-        .slice(0, 5);
-
-    if (!recent.length) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="5">No students added yet.</td>
-            </tr>
-        `;
-        return;
-    }
-
-    tbody.innerHTML = recent.map(student => `
+function renderRecent() {
+    const recent = [...students].sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 5);
+    $("#recentStudents").innerHTML = recent.length ? recent.map(s => `
         <tr>
-            <td>
-                <div class="student-info">
-                    <div class="avatar">
-                        ${escapeHTML(initials(student.name))}
-                    </div>
-                    <div>
-                        <strong>${escapeHTML(student.name)}</strong>
-                        <small>${escapeHTML(student.roll)}</small>
-                    </div>
-                </div>
-            </td>
-            <td>${escapeHTML(student.department)}</td>
-            <td>${Number(student.cgpa).toFixed(2)}</td>
-            <td>
-                <span class="status ${statusClass(student.status)}">
-                    ${escapeHTML(student.status)}
-                </span>
-            </td>
-            <td>${escapeHTML(student.company || "—")}</td>
+            <td><div class="student-info"><div class="avatar">${escapeHTML(initials(s.name))}</div><div><strong>${escapeHTML(s.name)}</strong><small>${escapeHTML(s.roll)}</small></div></div></td>
+            <td>${escapeHTML(s.department)}</td>
+            <td>${Number(s.cgpa).toFixed(2)}</td>
+            <td><span class="status status-${norm(s.status).replace(/\s+/g, "-")}">${escapeHTML(s.status)}</span></td>
+            <td>${escapeHTML(s.company || "—")}</td>
         </tr>
-    `).join("");
+    `).join("") : `<tr><td colspan="5" class="empty-state">No students added yet.</td></tr>`;
 }
 
-/* =====================================================
-   6. STUDENT MANAGEMENT
-===================================================== */
+function renderUpcoming() {
+    const list = [...drives]
+        .filter(d => norm(d.status) !== "completed")
+        .sort((a, b) => new Date(a.date) - new Date(b.date))
+        .slice(0, 4);
+
+    $("#upcomingDrives").innerHTML = list.length ? list.map(d => {
+        const date = d.date ? new Date(d.date + "T00:00:00") : null;
+        return `
+            <div class="drive-item">
+                <div class="date-tile"><strong>${date && !Number.isNaN(date.getTime()) ? date.getDate() : "—"}</strong><small>${date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString("en-IN", {month:"short"}) : "Date"}</small></div>
+                <div class="drive-info"><strong>${escapeHTML(d.company)}</strong><small>${escapeHTML(d.role)}</small></div>
+                <span class="drive-package">${Number(d.package) || 0} LPA</span>
+            </div>
+        `;
+    }).join("") : `<div class="empty-state">No upcoming drives.</div>`;
+}
+
+/* STUDENTS */
 
 function renderStudents(data = students) {
-    const tbody = $("#studentsTable");
+    $("#studentsTable").innerHTML = data.length ? data.map(s => `
+        <tr>
+            <td><div class="student-info"><div class="avatar">${escapeHTML(initials(s.name))}</div><div><strong>${escapeHTML(s.name)}</strong><small>${escapeHTML(s.email)}</small></div></div></td>
+            <td>${escapeHTML(s.roll)}</td>
+            <td>${escapeHTML(s.department)}</td>
+            <td>${Number(s.cgpa).toFixed(2)}</td>
+            <td><span class="status status-${norm(s.status).replace(/\s+/g, "-")}">${escapeHTML(s.status)}</span></td>
+            <td>${escapeHTML(s.company || "—")}</td>
+            <td>
+                <button class="action-btn" data-action="edit-student" data-id="${s.id}" title="Edit">✎</button>
+                <button class="action-btn delete-btn" data-action="delete-student" data-id="${s.id}" title="Delete">×</button>
+            </td>
+        </tr>
+    `).join("") : `<tr><td colspan="7" class="empty-state">No students found.</td></tr>`;
 
-    if (!tbody) return;
-
-    if (!data.length) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="7">No students found.</td>
-            </tr>
-        `;
-    } else {
-        tbody.innerHTML = data.map(student => `
-            <tr>
-                <td>
-                    <div class="student-info">
-                        <div class="avatar">
-                            ${escapeHTML(initials(student.name))}
-                        </div>
-                        <div>
-                            <strong>${escapeHTML(student.name)}</strong>
-                            <small>${escapeHTML(student.email)}</small>
-                        </div>
-                    </div>
-                </td>
-                <td>${escapeHTML(student.roll)}</td>
-                <td>${escapeHTML(student.department)}</td>
-                <td>${Number(student.cgpa).toFixed(2)}</td>
-                <td>
-                    <span class="status ${statusClass(student.status)}">
-                        ${escapeHTML(student.status)}
-                    </span>
-                </td>
-                <td>${escapeHTML(student.company || "—")}</td>
-                <td>
-                    <button
-                        class="action-btn edit-btn"
-                        data-action="edit-student"
-                        data-id="${student.id}"
-                        title="Edit student">✎</button>
-
-                    <button
-                        class="action-btn delete-btn"
-                        data-action="delete-student"
-                        data-id="${student.id}"
-                        title="Delete student">×</button>
-                </td>
-            </tr>
-        `).join("");
-    }
-
-    const count = $("#studentCount");
-
-    if (count) {
-        count.textContent =
-            `Showing ${data.length} of ${students.length} students`;
-    }
+    $("#studentCount").textContent = `Showing ${data.length} of ${students.length} students`;
 }
 
 function addStudent(event) {
     event.preventDefault();
-
     const form = event.target;
-    const formData = new FormData(form);
+    const d = new FormData(form);
 
-    const name = String(formData.get("name") || "").trim();
-    const roll = String(formData.get("roll") || "").trim();
-    const email = String(formData.get("email") || "").trim();
-    const department = formData.get("department");
-    const cgpa = Number(formData.get("cgpa"));
-    const status = formData.get("status");
-    const company = String(formData.get("company") || "").trim();
-    const packageValue = Number(formData.get("package")) || 0;
-
-    if (!name || !roll || !email) {
-        showToast("Please complete all required fields.", "error");
-        return;
-    }
-
-    if (!Number.isFinite(cgpa) || cgpa < 0 || cgpa > 10) {
-        showToast("CGPA must be between 0 and 10.", "error");
-        return;
-    }
-
-    const duplicate = students.some(
-        student => student.roll.toLowerCase() === roll.toLowerCase()
-    );
-
-    if (duplicate) {
-        showToast("This roll number already exists.", "error");
-        return;
-    }
-
-    students.push({
+    const student = {
         id: Date.now(),
-        name,
-        roll,
-        email,
-        department,
-        cgpa,
-        status,
-        company: normalizeStatus(status) === "placed" && company
-            ? company
-            : "—",
-        package: normalizeStatus(status) === "placed"
-            ? packageValue
-            : 0
-    });
+        name: String(d.get("name")).trim(),
+        roll: String(d.get("roll")).trim(),
+        email: String(d.get("email")).trim(),
+        department: d.get("department"),
+        cgpa: Number(d.get("cgpa")),
+        status: d.get("status"),
+        company: String(d.get("company") || "").trim() || "—",
+        package: Number(d.get("package")) || 0
+    };
 
-    saveData();
+    if (students.some(s => norm(s.roll) === norm(student.roll))) {
+        toast("Roll number already exists.", "error");
+        return;
+    }
+
+    if (student.cgpa < 0 || student.cgpa > 10 || !Number.isFinite(student.cgpa)) {
+        toast("CGPA must be between 0 and 10.", "error");
+        return;
+    }
+
+    if (norm(student.status) !== "placed") {
+        student.company = "—";
+        student.package = 0;
+    }
+
+    students.push(student);
+    save();
     form.reset();
     closeModal("studentModal");
     renderAll();
-
-    showToast("Student added successfully!");
+    toast("Student added successfully.");
 }
 
 function editStudent(id) {
-    const student = students.find(
-        item => String(item.id) === String(id)
-    );
+    const s = students.find(x => String(x.id) === String(id));
+    if (!s) return;
 
-    if (!student) return;
-
-    const newStatus = prompt(
-        "Update student status:\nNot placed, Applied, Shortlisted, Placed",
-        student.status
-    );
-
-    if (newStatus === null) return;
-
-    const allowedStatuses = [
-        "Not placed",
-        "Applied",
-        "Shortlisted",
-        "Placed"
-    ];
-
-    const matchedStatus = allowedStatuses.find(
-        status => status.toLowerCase() === newStatus.trim().toLowerCase()
-    );
-
-    if (!matchedStatus) {
-        showToast("Invalid student status.", "error");
+    const name = prompt("Student name:", s.name);
+    if (name === null) return;
+    const email = prompt("Email:", s.email);
+    if (email === null) return;
+    const department = prompt("Department:", s.department);
+    if (department === null) return;
+    const cgpa = Number(prompt("CGPA (0–10):", s.cgpa));
+    if (!Number.isFinite(cgpa) || cgpa < 0 || cgpa > 10) {
+        toast("Invalid CGPA.", "error");
         return;
     }
 
-    student.status = matchedStatus;
-
-    if (normalizeStatus(matchedStatus) !== "placed") {
-        student.company = "—";
-        student.package = 0;
-    } else {
-        const company = prompt(
-            "Enter company name:",
-            student.company === "—" ? "" : student.company
-        );
-
-        if (company !== null && company.trim()) {
-            student.company = company.trim();
-        }
-
-        const packageValue = prompt(
-            "Enter package in LPA:",
-            student.package || ""
-        );
-
-        if (packageValue !== null && packageValue.trim() !== "") {
-            const amount = Number(packageValue);
-
-            if (Number.isFinite(amount) && amount >= 0) {
-                student.package = amount;
-            }
-        }
+    const status = prompt("Status: Not placed, Applied, Shortlisted, Placed", s.status);
+    if (status === null) return;
+    const allowed = ["Not placed", "Applied", "Shortlisted", "Placed"];
+    const matched = allowed.find(x => norm(x) === norm(status));
+    if (!matched) {
+        toast("Invalid status.", "error");
+        return;
     }
 
-    saveData();
+    s.name = name.trim();
+    s.email = email.trim();
+    s.department = department.trim();
+    s.cgpa = cgpa;
+    s.status = matched;
+
+    if (matched === "Placed") {
+        s.company = prompt("Company:", s.company === "—" ? "" : s.company) || s.company;
+        const pkg = prompt("Package in LPA:", s.package || "");
+        if (pkg !== null && pkg.trim() !== "" && Number.isFinite(Number(pkg)) && Number(pkg) >= 0) s.package = Number(pkg);
+    } else {
+        s.company = "—";
+        s.package = 0;
+    }
+
+    save();
     renderAll();
-    showToast("Student updated successfully!");
+    toast("Student updated.");
 }
 
 function deleteStudent(id) {
-    const student = students.find(
-        item => String(item.id) === String(id)
-    );
-
-    if (!student) return;
-
-    if (!confirm(`Delete ${student.name}?`)) return;
-
-    students = students.filter(
-        item => String(item.id) !== String(id)
-    );
-
-    applications = applications.filter(
-        application => String(application.studentId) !== String(id)
-    );
-
-    saveData();
+    const s = students.find(x => String(x.id) === String(id));
+    if (!s || !confirm(`Delete ${s.name} and their applications?`)) return;
+    students = students.filter(x => String(x.id) !== String(id));
+    applications = applications.filter(a => String(a.studentId) !== String(id));
+    save();
     renderAll();
-
-    showToast("Student deleted successfully!");
+    toast("Student deleted.");
 }
 
 function filterStudents() {
-    const search = ($("#studentSearch")?.value || "")
-        .trim()
-        .toLowerCase();
-
-    const filter = ($("#studentFilter")?.value || "all")
-        .toLowerCase();
-
-    const filtered = students.filter(student => {
-        const matchesSearch = [
-            student.name,
-            student.roll,
-            student.email,
-            student.department,
-            student.company
-        ].some(value =>
-            String(value || "").toLowerCase().includes(search)
-        );
-
-        const matchesFilter =
-            filter === "all" ||
-            normalizeStatus(student.status) === filter;
-
-        return matchesSearch && matchesFilter;
-    });
-
-    renderStudents(filtered);
+    const q = norm($("#studentSearch").value);
+    const status = norm($("#studentFilter").value);
+    renderStudents(students.filter(s => {
+        const search = [s.name, s.roll, s.email, s.department, s.company].some(v => norm(v).includes(q));
+        return search && (status === "all" || norm(s.status) === status);
+    }));
 }
 
-$("#studentSearch")?.addEventListener("input", filterStudents);
-$("#studentFilter")?.addEventListener("change", filterStudents);
+$("#studentSearch").addEventListener("input", filterStudents);
+$("#studentFilter").addEventListener("change", filterStudents);
 
-$("#studentsTable")?.addEventListener("click", event => {
+$("#studentsTable").addEventListener("click", event => {
     const button = event.target.closest("[data-action]");
-
     if (!button) return;
-
-    const id = button.dataset.id;
-
-    if (button.dataset.action === "edit-student") {
-        editStudent(id);
-    }
-
-    if (button.dataset.action === "delete-student") {
-        deleteStudent(id);
-    }
+    if (button.dataset.action === "edit-student") editStudent(button.dataset.id);
+    if (button.dataset.action === "delete-student") deleteStudent(button.dataset.id);
 });
 
-/* =====================================================
-   7. PLACEMENT DRIVE MANAGEMENT
-===================================================== */
+/* DRIVES */
 
 function renderDrives() {
-    const container = $("#drivesGrid");
-
-    if (!container) return;
-
-    if (!drives.length) {
-        container.innerHTML = `
-            <div class="panel">
-                No placement drives available. Add your first drive.
-            </div>
-        `;
-        return;
-    }
-
-    container.innerHTML = drives.map(drive => `
-        <div class="drive-card">
+    $("#drivesGrid").innerHTML = drives.length ? drives.map(d => `
+        <article class="drive-card">
             <div class="drive-card-top">
-                <div class="company-logo">
-                    ${escapeHTML(initials(drive.company))}
-                </div>
-                <span class="status ${statusClass(drive.status)}">
-                    ${escapeHTML(drive.status)}
-                </span>
+                <div class="company-logo">${escapeHTML(initials(d.company))}</div>
+                <span class="status status-${norm(d.status)}">${escapeHTML(d.status)}</span>
             </div>
-
-            <h3>${escapeHTML(drive.company)}</h3>
-            <p>${escapeHTML(drive.role)}</p>
-
-            <div class="drive-info">
-                <span>Package</span>
-                <strong>${formatPackage(drive.package)}</strong>
-            </div>
-
-            <div class="drive-info">
-                <span>Drive date</span>
-                <strong>${formatDate(drive.date)}</strong>
-            </div>
-
-            <div class="drive-info">
-                <span>Eligibility</span>
-                <strong>${escapeHTML(drive.eligibility)}</strong>
-            </div>
-
-            <button
-                class="secondary-btn delete-drive"
-                data-action="delete-drive"
-                data-id="${drive.id}">
-                Delete Drive
-            </button>
-        </div>
-    `).join("");
-}
-
-function renderUpcomingDrives() {
-    const container = $("#upcomingDrives");
-
-    if (!container) return;
-
-    const upcoming = [...drives]
-        .filter(drive => drive.status !== "Completed")
-        .sort((a, b) => new Date(a.date) - new Date(b.date))
-        .slice(0, 4);
-
-    if (!upcoming.length) {
-        container.innerHTML = "<p>No upcoming drives.</p>";
-        return;
-    }
-
-    container.innerHTML = upcoming.map(drive => `
-        <div class="upcoming-item">
-            <div class="company-logo">
-                ${escapeHTML(initials(drive.company))}
-            </div>
-            <div class="upcoming-details">
-                <strong>${escapeHTML(drive.company)}</strong>
-                <small>${escapeHTML(drive.role)}</small>
-            </div>
-            <div class="upcoming-date">
-                ${formatDate(drive.date)}
-            </div>
-        </div>
-    `).join("");
+            <h3>${escapeHTML(d.company)}</h3>
+            <p>${escapeHTML(d.role)}</p>
+            <div class="drive-info"><span>Package</span><strong>${money(d.package)}</strong></div>
+            <div class="drive-info"><span>Drive date</span><strong>${dateText(d.date)}</strong></div>
+            <div class="drive-info"><span>Eligibility</span><strong>${escapeHTML(d.eligibility)}</strong></div>
+            <button class="secondary-btn" data-action="delete-drive" data-id="${d.id}">Delete Drive</button>
+        </article>
+    `).join("") : `<div class="panel empty-state">No placement drives. Create your first drive.</div>`;
 }
 
 function addDrive(event) {
     event.preventDefault();
+    const d = new FormData(event.target);
+    const drive = {
+        id: Date.now(),
+        company: String(d.get("company")).trim(),
+        role: String(d.get("role")).trim(),
+        package: Number(d.get("package")),
+        date: d.get("date"),
+        eligibility: String(d.get("eligibility") || "").trim() || "Not specified",
+        status: "Upcoming"
+    };
 
-    const form = event.target;
-    const data = new FormData(form);
-
-    const company = String(data.get("company") || "").trim();
-    const role = String(data.get("role") || "").trim();
-    const packageValue = Number(data.get("package"));
-    const date = data.get("date");
-    const eligibility = String(data.get("eligibility") || "").trim();
-
-    if (!company || !role || !date ||
-        !Number.isFinite(packageValue) || packageValue < 0) {
-        showToast("Please enter valid drive details.", "error");
+    if (!drive.company || !drive.role || !drive.date || !Number.isFinite(drive.package) || drive.package < 0) {
+        toast("Enter valid drive details.", "error");
         return;
     }
 
-    drives.push({
-        id: Date.now(),
-        company,
-        role,
-        package: packageValue,
-        date,
-        eligibility: eligibility || "Not specified",
-        status: "Upcoming"
-    });
-
-    saveData();
-    form.reset();
+    drives.push(drive);
+    save();
+    event.target.reset();
     closeModal("driveModal");
     renderAll();
-
-    showToast("Placement drive created successfully!");
+    toast("Placement drive created.");
 }
 
 function deleteDrive(id) {
-    const drive = drives.find(
-        item => String(item.id) === String(id)
-    );
-
-    if (!drive) return;
-
-    if (!confirm(`Delete the ${drive.company} placement drive?`)) {
-        return;
-    }
-
-    drives = drives.filter(
-        item => String(item.id) !== String(id)
-    );
-
-    saveData();
+    const drive = drives.find(d => String(d.id) === String(id));
+    if (!drive || !confirm(`Delete ${drive.company} drive?`)) return;
+    drives = drives.filter(d => String(d.id) !== String(id));
+    save();
     renderAll();
-
-    showToast("Placement drive deleted.");
+    toast("Drive deleted.");
 }
 
-$("#drivesGrid")?.addEventListener("click", event => {
+$("#drivesGrid").addEventListener("click", event => {
     const button = event.target.closest('[data-action="delete-drive"]');
-
-    if (button) {
-        deleteDrive(button.dataset.id);
-    }
+    if (button) deleteDrive(button.dataset.id);
 });
 
-/* =====================================================
-   8. APPLICATION MANAGEMENT
-===================================================== */
+/* APPLICATIONS */
 
-function renderApplicationStudentOptions() {
-    const select = $("#applicationStudent");
-
-    if (!select) return;
-
-    if (!students.length) {
-        select.innerHTML = `
-            <option value="">Add a student first</option>
-        `;
-        return;
-    }
-
-    select.innerHTML = `
-        <option value="">Select student</option>
-        ${students.map(student => `
-            <option value="${student.id}">
-                ${escapeHTML(student.name)} (${escapeHTML(student.roll)})
-            </option>
-        `).join("")}
-    `;
+function renderStudentOptions() {
+    $("#applicationStudent").innerHTML = `<option value="">Select student</option>` +
+        students.map(s => `<option value="${s.id}">${escapeHTML(s.name)} (${escapeHTML(s.roll)})</option>`).join("");
 }
 
 function renderApplications(data = applications) {
-    const tbody = $("#applicationsTable");
+    $("#applicationsTable").innerHTML = data.length ? data.map(a => `
+        <tr>
+            <td>${escapeHTML(studentName(a.studentId))}</td>
+            <td>${escapeHTML(a.company)}</td>
+            <td>${escapeHTML(a.role)}</td>
+            <td>${dateText(a.date)}</td>
+            <td>
+                <select class="application-stage" data-id="${a.id}" aria-label="Application stage">
+                    ${["Applied", "Shortlisted", "Interview", "Selected", "Rejected"].map(stage =>
+                        `<option value="${stage}" ${a.stage === stage ? "selected" : ""}>${stage}</option>`
+                    ).join("")}
+                </select>
+            </td>
+            <td><button class="action-btn delete-btn" data-action="delete-application" data-id="${a.id}">×</button></td>
+        </tr>
+    `).join("") : `<tr><td colspan="6" class="empty-state">No applications found.</td></tr>`;
 
-    if (!tbody) return;
+    $("#applicationCount").textContent = `Showing ${data.length} of ${applications.length} applications`;
+}
 
-    if (!data.length) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="6">No applications found.</td>
-            </tr>
-        `;
-    } else {
-        tbody.innerHTML = data.map(application => `
-            <tr>
-                <td>${escapeHTML(getStudentName(application.studentId))}</td>
-                <td>${escapeHTML(application.company)}</td>
-                <td>${escapeHTML(application.role)}</td>
-                <td>${formatDate(application.date)}</td>
-                <td>
-                    <select
-                        class="application-stage"
-                        data-id="${application.id}"
-                        aria-label="Application stage">
-                        ${[
-                            "Applied",
-                            "Shortlisted",
-                            "Interview",
-                            "Selected",
-                            "Rejected"
-                        ].map(stage => `
-                            <option value="${stage}"
-                                ${application.stage === stage ? "selected" : ""}>
-                                ${stage}
-                            </option>
-                        `).join("")}
-                    </select>
-                </td>
-                <td>
-                    <button
-                        class="action-btn delete-btn"
-                        data-action="delete-application"
-                        data-id="${application.id}"
-                        title="Delete application">×</button>
-                </td>
-            </tr>
-        `).join("");
+function syncStudentStatus(application) {
+    const student = students.find(s => Number(s.id) === Number(application.studentId));
+    if (!student) return;
+
+    const selected = applications.some(a =>
+        Number(a.studentId) === Number(student.id) && a.stage === "Selected"
+    );
+
+    if (selected) {
+        const winning = applications.find(a =>
+            Number(a.studentId) === Number(student.id) && a.stage === "Selected"
+        );
+        student.status = "Placed";
+        student.company = winning.company;
+        return;
     }
 
-    const count = $("#applicationCount");
+    if (norm(student.status) === "placed") return;
 
-    if (count) {
-        count.textContent =
-            `Showing ${data.length} of ${applications.length} applications`;
+    const related = applications.filter(a => Number(a.studentId) === Number(student.id));
+    if (related.some(a => a.stage === "Interview" || a.stage === "Shortlisted")) {
+        student.status = "Shortlisted";
+    } else if (related.some(a => a.stage === "Applied")) {
+        student.status = "Applied";
+    } else if (related.length && related.every(a => a.stage === "Rejected")) {
+        student.status = "Not placed";
     }
 }
 
 function addApplication(event) {
     event.preventDefault();
+    const d = new FormData(event.target);
+    const studentId = Number(d.get("studentId"));
 
-    const form = event.target;
-    const data = new FormData(form);
-
-    const studentId = data.get("studentId");
-    const company = String(data.get("company") || "").trim();
-    const role = String(data.get("role") || "").trim();
-    const date = data.get("date");
-    const stage = data.get("stage");
-
-    if (!studentId || !company || !role || !date) {
-        showToast("Please complete all application fields.", "error");
+    if (!students.some(s => Number(s.id) === studentId)) {
+        toast("Select a valid student.", "error");
         return;
     }
 
-    const studentExists = students.some(
-        student => String(student.id) === String(studentId)
-    );
-
-    if (!studentExists) {
-        showToast("Please select a valid student.", "error");
-        return;
-    }
-
-    applications.push({
+    const application = {
         id: Date.now(),
-        studentId: Number(studentId),
-        company,
-        role,
-        date,
-        stage
-    });
+        studentId,
+        company: String(d.get("company")).trim(),
+        role: String(d.get("role")).trim(),
+        date: d.get("date"),
+        stage: d.get("stage")
+    };
 
-    updateStudentFromApplication(
-        Number(studentId),
-        company,
-        stage
-    );
-
-    saveData();
-    form.reset();
+    applications.push(application);
+    syncStudentStatus(application);
+    save();
+    event.target.reset();
     closeModal("applicationModal");
     renderAll();
-
-    showToast("Application added successfully!");
+    toast("Application added.");
 }
 
-function updateStudentFromApplication(studentId, company, stage) {
-    const student = students.find(
-        item => Number(item.id) === Number(studentId)
-    );
+function updateStage(id, stage) {
+    const app = applications.find(a => String(a.id) === String(id));
+    if (!app) return;
+    app.stage = stage;
 
-    if (!student) return;
-
-    if (stage === "Selected") {
-        student.status = "Placed";
-        student.company = company;
-    } else if (stage === "Shortlisted" || stage === "Interview") {
-        if (normalizeStatus(student.status) !== "placed") {
-            student.status = "Shortlisted";
-        }
-    } else if (stage === "Applied") {
-        if (normalizeStatus(student.status) !== "placed") {
-            student.status = "Applied";
-        }
-    }
-}
-
-function updateApplicationStage(id, stage) {
-    const application = applications.find(
-        item => String(item.id) === String(id)
-    );
-
-    if (!application) return;
-
-    application.stage = stage;
-
-    updateStudentFromApplication(
-        application.studentId,
-        application.company,
-        stage
-    );
-
-    if (stage === "Rejected") {
-        const student = students.find(
-            item => Number(item.id) === Number(application.studentId)
-        );
-
-        if (student && student.company === application.company) {
-            student.company = "—";
-            student.package = 0;
-            student.status = "Not placed";
+    const student = students.find(s => Number(s.id) === Number(app.studentId));
+    if (student) {
+        const selected = applications.find(a => Number(a.studentId) === Number(app.studentId) && a.stage === "Selected");
+        if (selected) {
+            student.status = "Placed";
+            student.company = selected.company;
+        } else if (norm(student.status) !== "placed") {
+            const related = applications.filter(a => Number(a.studentId) === Number(app.studentId));
+            student.status = related.some(a => ["Interview", "Shortlisted"].includes(a.stage))
+                ? "Shortlisted"
+                : related.some(a => a.stage === "Applied")
+                    ? "Applied"
+                    : "Not placed";
         }
     }
 
-    saveData();
+    save();
     renderAll();
-
-    showToast("Application stage updated.");
+    toast("Application stage updated.");
 }
 
 function deleteApplication(id) {
     if (!confirm("Delete this application?")) return;
-
-    applications = applications.filter(
-        item => String(item.id) !== String(id)
-    );
-
-    saveData();
+    applications = applications.filter(a => String(a.id) !== String(id));
+    save();
     renderAll();
-
-    showToast("Application deleted.");
+    toast("Application deleted.");
 }
 
-$("#applicationsTable")?.addEventListener("change", event => {
-    if (event.target.matches(".application-stage")) {
-        updateApplicationStage(
-            event.target.dataset.id,
-            event.target.value
-        );
-    }
+$("#applicationsTable").addEventListener("change", event => {
+    if (event.target.matches(".application-stage")) updateStage(event.target.dataset.id, event.target.value);
 });
 
-$("#applicationsTable")?.addEventListener("click", event => {
-    const button = event.target.closest(
-        '[data-action="delete-application"]'
-    );
-
-    if (button) {
-        deleteApplication(button.dataset.id);
-    }
+$("#applicationsTable").addEventListener("click", event => {
+    const button = event.target.closest('[data-action="delete-application"]');
+    if (button) deleteApplication(button.dataset.id);
 });
 
 function filterApplications() {
-    const search = ($("#applicationSearch")?.value || "")
-        .trim()
-        .toLowerCase();
-
-    const filter = ($("#applicationFilter")?.value || "all")
-        .toLowerCase();
-
-    const filtered = applications.filter(application => {
-        const studentName = getStudentName(application.studentId);
-
-        const matchesSearch =
-            studentName.toLowerCase().includes(search) ||
-            application.company.toLowerCase().includes(search) ||
-            application.role.toLowerCase().includes(search);
-
-        const matchesFilter =
-            filter === "all" ||
-            application.stage.toLowerCase() === filter;
-
-        return matchesSearch && matchesFilter;
-    });
-
-    renderApplications(filtered);
+    const q = norm($("#applicationSearch").value);
+    const stage = norm($("#applicationFilter").value);
+    renderApplications(applications.filter(a => {
+        const search = [studentName(a.studentId), a.company, a.role].some(v => norm(v).includes(q));
+        return search && (stage === "all" || norm(a.stage) === stage);
+    }));
 }
 
-$("#applicationSearch")?.addEventListener(
-    "input",
-    filterApplications
-);
+$("#applicationSearch").addEventListener("input", filterApplications);
+$("#applicationFilter").addEventListener("change", filterApplications);
 
-$("#applicationFilter")?.addEventListener(
-    "change",
-    filterApplications
-);
-
-/* =====================================================
-   9. REPORTS
-===================================================== */
+/* REPORTS */
 
 function renderReports() {
-    const total = students.length;
+    const placed = students.filter(s => norm(s.status) === "placed");
+    const rate = students.length ? Math.round(placed.length / students.length * 100) : 0;
+    const packages = placed.map(s => Number(s.package)).filter(n => n > 0);
+    const companies = new Set([...drives.map(d => d.company), ...applications.map(a => a.company)]);
 
-    const placed = students.filter(
-        student => normalizeStatus(student.status) === "placed"
-    ).length;
+    $("#reportRate").textContent = rate + "%";
+    $("#reportApplications").textContent = applications.length;
+    $("#reportCompanies").textContent = companies.size;
+    $("#highestPackage").textContent = "₹" + (packages.length ? Math.max(...packages) : 0);
 
-    const rate = total
-        ? Math.round((placed / total) * 100)
-        : 0;
+    const departments = [...new Set(students.map(s => s.department))];
 
-    const packages = students
-        .filter(student => normalizeStatus(student.status) === "placed")
-        .map(student => Number(student.package))
-        .filter(value => value > 0);
-
-    const highestPackage = packages.length
-        ? Math.max(...packages)
-        : 0;
-
-    const setText = (id, value) => {
-        const element = document.getElementById(id);
-
-        if (element) element.textContent = value;
-    };
-
-    setText("reportRate", `${rate}%`);
-    setText("reportApplications", applications.length);
-    setText("reportCompanies", getUniqueCompanies().length);
-    setText("highestPackage", `₹${highestPackage}`);
-
-    renderDepartmentReport();
-    renderPipelineReport();
-}
-
-function renderDepartmentReport() {
-    const container = $("#departmentReport");
-
-    if (!container) return;
-
-    const departments = [...new Set(
-        students.map(student => student.department)
-    )];
-
-    if (!departments.length) {
-        container.innerHTML = "<p>No department data available.</p>";
-        return;
-    }
-
-    container.innerHTML = departments.map(department => {
-        const departmentStudents = students.filter(
-            student => student.department === department
-        );
-
-        const placed = departmentStudents.filter(
-            student => normalizeStatus(student.status) === "placed"
-        ).length;
-
-        const total = departmentStudents.length;
-
-        const percentage = total
-            ? Math.round((placed / total) * 100)
-            : 0;
-
+    $("#departmentReport").innerHTML = departments.length ? departments.map(dept => {
+        const members = students.filter(s => s.department === dept);
+        const count = members.filter(s => norm(s.status) === "placed").length;
+        const percent = Math.round(count / members.length * 100);
         return `
             <div class="department-item">
-                <div class="department-heading">
-                    <strong>${escapeHTML(department)}</strong>
-                    <span>${placed}/${total} placed · ${percentage}%</span>
-                </div>
+                <div class="department-heading"><strong>${escapeHTML(dept)}</strong><span>${count}/${members.length} placed · ${percent}%</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:${percent}%"></div></div>
+            </div>`;
+    }).join("") : `<p class="empty-state">No department data.</p>`;
 
-                <div class="progress-track">
-                    <div class="progress-fill"
-                         style="width:${percentage}%"></div>
-                </div>
-            </div>
-        `;
-    }).join("");
-}
-
-function renderPipelineReport() {
-    const container = $("#pipelineReport");
-
-    if (!container) return;
-
-    const stages = [
-        "Applied",
-        "Shortlisted",
-        "Interview",
-        "Selected",
-        "Rejected"
-    ];
-
-    container.innerHTML = stages.map(stage => {
-        const count = applications.filter(
-            application => application.stage === stage
-        ).length;
-
-        const percentage = applications.length
-            ? Math.round((count / applications.length) * 100)
-            : 0;
-
+    const stages = ["Applied", "Shortlisted", "Interview", "Selected", "Rejected"];
+    $("#pipelineReport").innerHTML = stages.map(stage => {
+        const count = applications.filter(a => a.stage === stage).length;
+        const percent = applications.length ? Math.round(count / applications.length * 100) : 0;
         return `
             <div class="pipeline-item">
-                <div class="pipeline-heading">
-                    <span>${stage}</span>
-                    <strong>${count}</strong>
-                </div>
-
-                <div class="progress-track">
-                    <div class="progress-fill"
-                         style="width:${percentage}%"></div>
-                </div>
-            </div>
-        `;
+                <div class="pipeline-heading"><span>${stage}</span><strong>${count}</strong></div>
+                <div class="progress-track"><div class="progress-fill" style="width:${percent}%"></div></div>
+            </div>`;
     }).join("");
 }
 
-/* =====================================================
-   10. CSV EXPORT
-===================================================== */
+/* CSV EXPORT */
 
 function downloadCSV(filename, headers, rows) {
-    const csvContent = [
-        headers,
-        ...rows
-    ].map(row =>
-        row.map(value =>
-            `"${String(value ?? "").replace(/"/g, '""')}"`
-        ).join(",")
-    ).join("\n");
+    const content = [headers, ...rows].map(row =>
+        row.map(value => `"${String(value ?? "").replace(/"/g, '""')}"`).join(",")
+    ).join("\r\n");
 
-    const blob = new Blob(
-        ["\uFEFF" + csvContent],
-        { type: "text/csv;charset=utf-8;" }
-    );
-
+    const blob = new Blob(["\uFEFF" + content], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-
     link.href = url;
     link.download = filename;
-
     document.body.appendChild(link);
     link.click();
     link.remove();
-
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function exportStudents() {
-    const headers = [
-        "Name",
-        "Roll Number",
-        "Email",
-        "Department",
-        "CGPA",
-        "Status",
-        "Company",
-        "Package LPA"
-    ];
+$("#exportStudents").addEventListener("click", () => {
+    downloadCSV("Placely_Students.csv",
+        ["Name", "Roll", "Email", "Department", "CGPA", "Status", "Company", "Package LPA"],
+        students.map(s => [s.name, s.roll, s.email, s.department, s.cgpa, s.status, s.company, s.package]));
+    toast("Student CSV exported.");
+});
 
-    const rows = students.map(student => [
-        student.name,
-        student.roll,
-        student.email,
-        student.department,
-        student.cgpa,
-        student.status,
-        student.company,
-        student.package
-    ]);
+$("#exportReport").addEventListener("click", () => {
+    downloadCSV("Placely_Placement_Report.csv",
+        ["Name", "Roll", "Department", "CGPA", "Status", "Company", "Package LPA"],
+        students.map(s => [s.name, s.roll, s.department, s.cgpa, s.status, s.company, s.package]));
+    toast("Placement report exported.");
+});
 
-    downloadCSV("Placely_Students.csv", headers, rows);
-
-    showToast("Student CSV downloaded!");
-}
-
-function exportReport() {
-    const headers = [
-        "Student",
-        "Roll Number",
-        "Department",
-        "CGPA",
-        "Status",
-        "Company",
-        "Package LPA"
-    ];
-
-    const rows = students.map(student => [
-        student.name,
-        student.roll,
-        student.department,
-        student.cgpa,
-        student.status,
-        student.company,
-        student.package
-    ]);
-
-    downloadCSV("Placely_Placement_Report.csv", headers, rows);
-
-    showToast("Placement report downloaded!");
-}
-
-$("#exportStudents")?.addEventListener("click", exportStudents);
-$("#exportReport")?.addEventListener("click", exportReport);
-
-/* =====================================================
-   11. MODALS
-===================================================== */
+/* MODALS */
 
 function openModal(id) {
     const modal = document.getElementById(id);
-
     if (!modal) return;
-
-    modal.style.display = "flex";
-    modal.classList.add("active");
-
-    if (id === "applicationModal") {
-        renderApplicationStudentOptions();
-    }
+    if (id === "applicationModal") renderStudentOptions();
+    modal.classList.add("open");
 }
 
 function closeModal(id) {
-    const modal = id
-        ? document.getElementById(id)
-        : null;
-
-    if (modal) {
-        modal.style.display = "none";
-        modal.classList.remove("active");
-        return;
+    if (id) {
+        document.getElementById(id)?.classList.remove("open");
+    } else {
+        $$(".modal-backdrop").forEach(m => m.classList.remove("open"));
     }
-
-    $$(".modal-backdrop").forEach(item => {
-        item.style.display = "none";
-        item.classList.remove("active");
-    });
 }
 
 $$("[data-close]").forEach(button => {
-    button.addEventListener("click", () => {
-        const backdrop = button.closest(".modal-backdrop");
-
-        if (backdrop) {
-            closeModal(backdrop.id);
-        }
-    });
+    button.addEventListener("click", () => closeModal(button.closest(".modal-backdrop").id));
 });
 
-$$(".modal-backdrop").forEach(backdrop => {
-    backdrop.addEventListener("click", event => {
-        if (event.target === backdrop) {
-            closeModal(backdrop.id);
-        }
+$$(".modal-backdrop").forEach(modal => {
+    modal.addEventListener("click", event => {
+        if (event.target === modal) closeModal(modal.id);
     });
 });
 
 document.addEventListener("keydown", event => {
-    if (event.key === "Escape") {
-        closeModal();
-    }
+    if (event.key === "Escape") closeModal();
 });
 
-/* =====================================================
-   12. FORM EVENT CONNECTIONS
-===================================================== */
+/* FORM CONNECTIONS */
 
-$("#studentForm")?.addEventListener("submit", addStudent);
+$("#studentForm").addEventListener("submit", addStudent);
+$("#driveForm").addEventListener("submit", addDrive);
+$("#applicationForm").addEventListener("submit", addApplication);
 
-$("#driveForm")?.addEventListener("submit", addDrive);
+$("#addStudentBtn").addEventListener("click", () => openModal("studentModal"));
+$("#quickAddStudent").addEventListener("click", () => openModal("studentModal"));
+$("#addDriveBtn").addEventListener("click", () => openModal("driveModal"));
+$("#addApplicationBtn").addEventListener("click", () => openModal("applicationModal"));
 
-$("#applicationForm")?.addEventListener(
-    "submit",
-    addApplication
-);
-
-$("#addStudentBtn")?.addEventListener("click", () => {
-    openModal("studentModal");
-});
-
-$("#quickAddStudent")?.addEventListener("click", () => {
-    openModal("studentModal");
-});
-
-$("#addDriveBtn")?.addEventListener("click", () => {
-    openModal("driveModal");
-});
-
-$("#addApplicationBtn")?.addEventListener("click", () => {
-    openModal("applicationModal");
-});
-
-/* =====================================================
-   13. DARK MODE
-===================================================== */
+/* THEME */
 
 function applyTheme(theme) {
-    const isDark = theme === "dark";
-
-    document.body.classList.toggle("dark-mode", isDark);
-
-    const button = $("#themeToggle");
-
-    if (button) {
-        button.textContent = isDark ? "☀" : "☼";
-    }
-
-    localStorage.setItem(STORAGE_KEYS.theme, theme);
+    document.body.classList.toggle("dark", theme === "dark");
+    $("#themeToggle").textContent = theme === "dark" ? "☀" : "☾";
+    localStorage.setItem(KEYS.theme, theme);
 }
 
-function toggleTheme() {
-    const isDark = document.body.classList.contains("dark-mode");
-
-    applyTheme(isDark ? "light" : "dark");
-}
-
-$("#themeToggle")?.addEventListener("click", toggleTheme);
-
-/* =====================================================
-   14. MOBILE SIDEBAR
-===================================================== */
-
-$("#menuToggle")?.addEventListener("click", () => {
-    $("#sidebar")?.classList.toggle("open");
+$("#themeToggle").addEventListener("click", () => {
+    applyTheme(document.body.classList.contains("dark") ? "light" : "dark");
 });
 
-/* =====================================================
-   15. RENDER EVERYTHING
-===================================================== */
+/* MOBILE MENU */
+
+$("#menuToggle").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
+
+/* RENDER AND START */
 
 function renderAll() {
     renderDashboard();
@@ -1462,25 +650,15 @@ function renderAll() {
     renderDrives();
     renderApplications();
     renderReports();
+    renderStudentOptions();
 }
 
-/* =====================================================
-   16. INITIALIZATION
-===================================================== */
-
-function initializePlacely() {
-    const savedTheme = localStorage.getItem(STORAGE_KEYS.theme);
-
-    if (savedTheme) {
-        applyTheme(savedTheme);
-    }
-
-    saveData();
-
-    renderApplicationStudentOptions();
+function initialize() {
+    const theme = localStorage.getItem(KEYS.theme) || "light";
+    applyTheme(theme);
+    save();
     renderAll();
-
-    console.log("Placely initialized successfully.");
+    console.log("Placely is ready.");
 }
 
-initializePlacely();
+initialize();
